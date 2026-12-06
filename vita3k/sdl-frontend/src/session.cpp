@@ -471,6 +471,10 @@ int run(EmuEnvState &emuenv, app::AppSessionController &session, AppLaunchReques
                     if (hooks.on_guide_button)
                         hooks.on_guide_button();
                     break;
+                case ControllerHotkey::PerformanceOverlay:
+                    // update_runtime_metrics passes it on to the renderer
+                    emuenv.cfg.performance_overlay = !emuenv.cfg.performance_overlay;
+                    break;
                 }
             }
 

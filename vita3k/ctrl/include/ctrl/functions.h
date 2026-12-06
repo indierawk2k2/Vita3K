@@ -31,6 +31,8 @@ enum class ControllerHotkey {
     Exit,
     // Open the pause menu, like the PS button of the controller
     PauseMenu,
+    // Show or hide the performance overlay
+    PerformanceOverlay,
 };
 
 // Reads the controllers and returns the hotkeys pressed since the last call: an action button pressed while the

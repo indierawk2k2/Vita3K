@@ -192,6 +192,7 @@ using PhysicalKeyCode = input::PhysicalKeyCode;
     code(int, "controller-hotkey-modifier", -1, controller_hotkey_modifier)                             \
     code(int, "controller-hotkey-exit", -1, controller_hotkey_exit)                                     \
     code(int, "controller-hotkey-pause-menu", -1, controller_hotkey_pause_menu)                         \
+    code(int, "controller-hotkey-performance-overlay", -1, controller_hotkey_performance_overlay)       \
     CONFIG_KEYBOARD(code)                                                                               \
     code(std::string, "user-id", std::string{}, user_id)                                                \
     code(bool, "user-auto-connect", false, auto_user_login)                                             \
