@@ -1395,6 +1395,25 @@ void MainWindow::pump_sdl_events() {
         }
     }
 
+    for (const auto hotkey : poll_controller_hotkeys(emuenv)) {
+        if (!m_game_window)
+            break;
+
+        switch (hotkey) {
+        case ControllerHotkey::Exit:
+            // as the keyboard-gui-exit key does
+            if (m_game_container)
+                QMetaObject::invokeMethod(m_game_container, &QWindow::close, Qt::QueuedConnection);
+            break;
+        case ControllerHotkey::PauseMenu:
+            on_ps_button();
+            break;
+        case ControllerHotkey::PerformanceOverlay:
+            emuenv.cfg.performance_overlay = !emuenv.cfg.performance_overlay;
+            break;
+        }
+    }
+
     // Stop requested by overlay/ingame
     if (m_app_session.stop_requested()) {
         on_game_closed();
