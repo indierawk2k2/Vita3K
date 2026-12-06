@@ -549,6 +549,15 @@
     <string name="settings_controls_mapping_axes_desc">Choose which controller axes drive the analog sticks and PSTV triggers.</string>
     <string name="settings_controls_mapping_axes_help">Tap a row, then move a stick or trigger or choose an axis manually from the list.</string>
     <string name="settings_controls_mapping_axes_note">Up and Down share one vertical axis. Left and Right share one horizontal axis.</string>
+    <string name="settings_controls_hotkeys_title">Controller Hotkeys</string>
+    <string name="settings_controls_hotkeys_desc">Hold the modifier button and press an action button to use a hotkey.</string>
+    <string name="settings_controls_hotkeys_help">Hotkeys are off until a modifier is set. While the modifier is held, the action buttons are not sent to the game; the modifier alone still is. Triggers count as pressed past half of their travel.</string>
+    <string name="settings_controls_hotkey_modifier">Hotkey Modifier</string>
+    <string name="settings_controls_hotkey_exit">Exit Game</string>
+    <string name="settings_controls_hotkey_pause_menu">Open Pause Menu</string>
+    <string name="settings_controls_hotkey_performance_overlay">Toggle Performance Overlay</string>
+    <string name="settings_controls_hotkey_unbound">Not set</string>
+    <string name="settings_controls_capture_hotkey_prompt">Press a controller button or trigger now, or choose one from the list below.</string>
     <string name="settings_controls_behavior_title">Controller Behavior</string>
     <string name="settings_controls_analog_multiplier">Analog Stick Multiplier</string>
     <string name="settings_controls_analog_multiplier_desc">Scale analog stick input before it reaches the emulator. Higher values make sticks feel more aggressive.</string>

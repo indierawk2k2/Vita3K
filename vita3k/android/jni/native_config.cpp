@@ -67,6 +67,10 @@ struct EmulatorConfigFields {
     jfieldID controllerAnalogMultiplier = nullptr;
     jfieldID controllerBinds = nullptr;
     jfieldID controllerAxisBinds = nullptr;
+    jfieldID controllerHotkeyModifier = nullptr;
+    jfieldID controllerHotkeyExit = nullptr;
+    jfieldID controllerHotkeyPauseMenu = nullptr;
+    jfieldID controllerHotkeyPerformanceOverlay = nullptr;
     jfieldID frontCameraType = nullptr;
     jfieldID frontCameraId = nullptr;
     jfieldID frontCameraImage = nullptr;
@@ -152,6 +156,10 @@ EmulatorConfigFields resolve_config_fields(JNIEnv *env) {
     fields.controllerAnalogMultiplier = env->GetFieldID(fields.cls, "controllerAnalogMultiplier", "F");
     fields.controllerBinds = env->GetFieldID(fields.cls, "controllerBinds", "[I");
     fields.controllerAxisBinds = env->GetFieldID(fields.cls, "controllerAxisBinds", "[I");
+    fields.controllerHotkeyModifier = env->GetFieldID(fields.cls, "controllerHotkeyModifier", "I");
+    fields.controllerHotkeyExit = env->GetFieldID(fields.cls, "controllerHotkeyExit", "I");
+    fields.controllerHotkeyPauseMenu = env->GetFieldID(fields.cls, "controllerHotkeyPauseMenu", "I");
+    fields.controllerHotkeyPerformanceOverlay = env->GetFieldID(fields.cls, "controllerHotkeyPerformanceOverlay", "I");
     fields.frontCameraType = env->GetFieldID(fields.cls, "frontCameraType", "I");
     fields.frontCameraId = env->GetFieldID(fields.cls, "frontCameraId", "Ljava/lang/String;");
     fields.frontCameraImage = env->GetFieldID(fields.cls, "frontCameraImage", "Ljava/lang/String;");
@@ -340,6 +348,10 @@ void fill_config_object(JNIEnv *env, jobject obj, const EmulatorConfigFields &fi
     env->SetFloatField(obj, fields.controllerAnalogMultiplier, config.controller_analog_multiplier);
     set_int_array_field(env, obj, fields.controllerBinds, normalized_controller_binds(config));
     set_int_array_field(env, obj, fields.controllerAxisBinds, normalized_controller_axis_binds(config));
+    env->SetIntField(obj, fields.controllerHotkeyModifier, static_cast<jint>(config.controller_hotkey_modifier));
+    env->SetIntField(obj, fields.controllerHotkeyExit, static_cast<jint>(config.controller_hotkey_exit));
+    env->SetIntField(obj, fields.controllerHotkeyPauseMenu, static_cast<jint>(config.controller_hotkey_pause_menu));
+    env->SetIntField(obj, fields.controllerHotkeyPerformanceOverlay, static_cast<jint>(config.controller_hotkey_performance_overlay));
     env->SetIntField(obj, fields.frontCameraType, static_cast<jint>(config.front_camera_type));
     {
         jstring value = env->NewStringUTF(config.front_camera_id.c_str());
@@ -486,6 +498,10 @@ void read_config_object(JNIEnv *env, jobject obj, const EmulatorConfigFields &fi
     config.controller_analog_multiplier = env->GetFloatField(obj, fields.controllerAnalogMultiplier);
     read_int_array_field(env, obj, fields.controllerBinds, config.controller_binds);
     read_int_array_field(env, obj, fields.controllerAxisBinds, config.controller_axis_binds);
+    config.controller_hotkey_modifier = static_cast<int>(env->GetIntField(obj, fields.controllerHotkeyModifier));
+    config.controller_hotkey_exit = static_cast<int>(env->GetIntField(obj, fields.controllerHotkeyExit));
+    config.controller_hotkey_pause_menu = static_cast<int>(env->GetIntField(obj, fields.controllerHotkeyPauseMenu));
+    config.controller_hotkey_performance_overlay = static_cast<int>(env->GetIntField(obj, fields.controllerHotkeyPerformanceOverlay));
     config.front_camera_type = static_cast<int>(env->GetIntField(obj, fields.frontCameraType));
     {
         auto *value = reinterpret_cast<jstring>(env->GetObjectField(obj, fields.frontCameraId));

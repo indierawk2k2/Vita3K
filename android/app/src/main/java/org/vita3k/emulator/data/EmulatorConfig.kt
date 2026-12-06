@@ -40,6 +40,11 @@ class EmulatorConfig {
     @JvmField var controllerAnalogMultiplier: Float = 1.0f
     @JvmField var controllerBinds: IntArray = defaultControllerBinds()
     @JvmField var controllerAxisBinds: IntArray = defaultControllerAxisBinds()
+    // SDL_GamepadButton values, 100/101 for the left/right trigger, -1 when unbound
+    @JvmField var controllerHotkeyModifier: Int = -1
+    @JvmField var controllerHotkeyExit: Int = -1
+    @JvmField var controllerHotkeyPauseMenu: Int = -1
+    @JvmField var controllerHotkeyPerformanceOverlay: Int = -1
 
     // Camera
     @JvmField var frontCameraType: Int = 2
@@ -125,6 +130,10 @@ class EmulatorConfig {
         config.controllerAnalogMultiplier = controllerAnalogMultiplier
         config.controllerBinds = controllerBinds.copyOf()
         config.controllerAxisBinds = controllerAxisBinds.copyOf()
+        config.controllerHotkeyModifier = controllerHotkeyModifier
+        config.controllerHotkeyExit = controllerHotkeyExit
+        config.controllerHotkeyPauseMenu = controllerHotkeyPauseMenu
+        config.controllerHotkeyPerformanceOverlay = controllerHotkeyPerformanceOverlay
         config.frontCameraType = frontCameraType
         config.frontCameraId = frontCameraId
         config.frontCameraImage = frontCameraImage
@@ -204,6 +213,10 @@ class EmulatorConfig {
             controllerAnalogMultiplier == other.controllerAnalogMultiplier &&
             controllerBinds.contentEquals(other.controllerBinds) &&
             controllerAxisBinds.contentEquals(other.controllerAxisBinds) &&
+            controllerHotkeyModifier == other.controllerHotkeyModifier &&
+            controllerHotkeyExit == other.controllerHotkeyExit &&
+            controllerHotkeyPauseMenu == other.controllerHotkeyPauseMenu &&
+            controllerHotkeyPerformanceOverlay == other.controllerHotkeyPerformanceOverlay &&
             frontCameraType == other.frontCameraType &&
             frontCameraId == other.frontCameraId &&
             frontCameraImage == other.frontCameraImage &&
@@ -280,6 +293,10 @@ class EmulatorConfig {
         result = 31 * result + controllerAnalogMultiplier.hashCode()
         result = 31 * result + controllerBinds.contentHashCode()
         result = 31 * result + controllerAxisBinds.contentHashCode()
+        result = 31 * result + controllerHotkeyModifier
+        result = 31 * result + controllerHotkeyExit
+        result = 31 * result + controllerHotkeyPauseMenu
+        result = 31 * result + controllerHotkeyPerformanceOverlay
         result = 31 * result + frontCameraType
         result = 31 * result + frontCameraId.hashCode()
         result = 31 * result + frontCameraImage.hashCode()

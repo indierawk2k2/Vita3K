@@ -57,6 +57,11 @@ private const val SDL_GAMEPAD_AXIS_RIGHTY = 3
 private const val SDL_GAMEPAD_AXIS_LEFT_TRIGGER = 4
 private const val SDL_GAMEPAD_AXIS_RIGHT_TRIGGER = 5
 
+// Values of the controller hotkey options besides the SDL_GamepadButton ones
+private const val CONTROLLER_HOTKEY_UNBOUND = -1
+private const val CONTROLLER_HOTKEY_LEFT_TRIGGER = 100
+private const val CONTROLLER_HOTKEY_RIGHT_TRIGGER = 101
+
 private data class ButtonBindingRow(
     @StringRes val labelRes: Int,
     val bindIndex: Int
@@ -67,6 +72,12 @@ private data class AxisBindingRow(
     val bindIndex: Int
 )
 
+private data class HotkeyBindingRow(
+    @StringRes val labelRes: Int,
+    val read: (EmulatorConfig) -> Int,
+    val write: EmulatorConfig.(Int) -> Unit
+)
+
 private data class ManualBindingOption(
     val label: String,
     val value: Int
@@ -74,7 +85,9 @@ private data class ManualBindingOption(
 
 private enum class CaptureMode {
     Button,
-    Axis
+    Axis,
+    // A button or an analog trigger
+    Hotkey
 }
 
 private val buttonBindingRows = listOf(
@@ -108,6 +121,29 @@ private val axisBindingRows = listOf(
     AxisBindingRow(R.string.settings_controls_bind_r2, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)
 )
 
+private val hotkeyBindingRows = listOf(
+    HotkeyBindingRow(
+        R.string.settings_controls_hotkey_modifier,
+        { it.controllerHotkeyModifier },
+        { controllerHotkeyModifier = it }
+    ),
+    HotkeyBindingRow(
+        R.string.settings_controls_hotkey_exit,
+        { it.controllerHotkeyExit },
+        { controllerHotkeyExit = it }
+    ),
+    HotkeyBindingRow(
+        R.string.settings_controls_hotkey_pause_menu,
+        { it.controllerHotkeyPauseMenu },
+        { controllerHotkeyPauseMenu = it }
+    ),
+    HotkeyBindingRow(
+        R.string.settings_controls_hotkey_performance_overlay,
+        { it.controllerHotkeyPerformanceOverlay },
+        { controllerHotkeyPerformanceOverlay = it }
+    )
+)
+
 @Composable
 internal fun ControllerMappingSections(
     cfg: EmulatorConfig,
@@ -118,6 +154,7 @@ internal fun ControllerMappingSections(
     val controllerFamily = connectedGamepads.firstOrNull()?.family ?: ControllerFamily.Standard
     var pendingButtonBinding by remember { mutableStateOf<ButtonBindingRow?>(null) }
     var pendingAxisBinding by remember { mutableStateOf<AxisBindingRow?>(null) }
+    var pendingHotkeyBinding by remember { mutableStateOf<HotkeyBindingRow?>(null) }
 
     SettingsSectionCard(
         title = stringResource(R.string.settings_controls_connected_title),
@@ -182,6 +219,27 @@ internal fun ControllerMappingSections(
     }
 
     SettingsSectionCard(
+        title = stringResource(R.string.settings_controls_hotkeys_title),
+        summary = stringResource(R.string.settings_controls_hotkeys_desc),
+        help = SettingsHelpEntry(
+            title = stringResource(R.string.settings_controls_hotkeys_title),
+            body = stringResource(R.string.settings_controls_hotkeys_help),
+            scope = SettingsScope.Global
+        ),
+        onShowHelp = onShowHelp
+    ) {
+        hotkeyBindingRows.forEach { row ->
+            SettingsActionRow(
+                title = stringResource(row.labelRes),
+                value = hotkeyLabel(controllerFamily, row.read(cfg)),
+                onClick = { pendingHotkeyBinding = row },
+                help = null,
+                onShowHelp = onShowHelp
+            )
+        }
+    }
+
+    SettingsSectionCard(
         title = stringResource(R.string.settings_controls_behavior_title),
         summary = null,
         help = null,
@@ -239,6 +297,22 @@ internal fun ControllerMappingSections(
                     }
                 }
                 pendingButtonBinding = null
+            }
+        )
+    }
+
+    pendingHotkeyBinding?.let { row ->
+        BindingCaptureDialog(
+            title = stringResource(row.labelRes),
+            prompt = stringResource(R.string.settings_controls_capture_hotkey_prompt),
+            options = hotkeyManualOptions(controllerFamily),
+            selectedValue = row.read(cfg),
+            captureMode = CaptureMode.Hotkey,
+            connectedGamepads = connectedGamepads,
+            onDismiss = { pendingHotkeyBinding = null },
+            onSelected = { input ->
+                onUpdate { row.write(this, input) }
+                pendingHotkeyBinding = null
             }
         )
     }
@@ -397,24 +471,32 @@ private class GamepadCaptureView(context: Context) : View(context) {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (captureMode != CaptureMode.Button) {
+        if (captureMode == CaptureMode.Axis) {
             return super.dispatchKeyEvent(event)
         }
         if (event.action != KeyEvent.ACTION_DOWN || event.repeatCount != 0 || !isGamepadDevice(event.device)) {
             return super.dispatchKeyEvent(event)
         }
 
-        val mapped = keyCodeToSdlButton(event.keyCode) ?: return super.dispatchKeyEvent(event)
+        val mapped = if (captureMode == CaptureMode.Hotkey) {
+            keyCodeToHotkeyInput(event.keyCode)
+        } else {
+            keyCodeToSdlButton(event.keyCode)
+        } ?: return super.dispatchKeyEvent(event)
         onCaptured(mapped)
         return true
     }
 
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
-        if (captureMode != CaptureMode.Axis || !event.isFromSource(InputDevice.SOURCE_JOYSTICK)) {
+        if (captureMode == CaptureMode.Button || !event.isFromSource(InputDevice.SOURCE_JOYSTICK)) {
             return super.onGenericMotionEvent(event)
         }
 
-        val mapped = dominantAxisMapping(event) ?: return super.onGenericMotionEvent(event)
+        val mapped = if (captureMode == CaptureMode.Hotkey) {
+            dominantTriggerHotkeyInput(event)
+        } else {
+            dominantAxisMapping(event)
+        } ?: return super.onGenericMotionEvent(event)
         onCaptured(mapped)
         return true
     }
@@ -451,6 +533,23 @@ private fun dominantAxisMapping(event: MotionEvent): Int? {
         }
     }
     return bestAxis
+}
+
+private fun dominantTriggerHotkeyInput(event: MotionEvent): Int? {
+    return when (dominantAxisMapping(event)) {
+        SDL_GAMEPAD_AXIS_LEFT_TRIGGER -> CONTROLLER_HOTKEY_LEFT_TRIGGER
+        SDL_GAMEPAD_AXIS_RIGHT_TRIGGER -> CONTROLLER_HOTKEY_RIGHT_TRIGGER
+        else -> null
+    }
+}
+
+// Triggers that also send key events are taken as their analog trigger, which SDL reads
+private fun keyCodeToHotkeyInput(keyCode: Int): Int? {
+    return when (keyCode) {
+        KeyEvent.KEYCODE_BUTTON_L2 -> CONTROLLER_HOTKEY_LEFT_TRIGGER
+        KeyEvent.KEYCODE_BUTTON_R2 -> CONTROLLER_HOTKEY_RIGHT_TRIGGER
+        else -> keyCodeToSdlButton(keyCode)
+    }
 }
 
 private fun keyCodeToSdlButton(keyCode: Int): Int? {
@@ -507,6 +606,34 @@ private fun buttonManualOptions(family: ControllerFamily): List<ManualBindingOpt
     ManualBindingOption(buttonLabel(family, SDL_GAMEPAD_BUTTON_SOUTH), SDL_GAMEPAD_BUTTON_SOUTH),
     ManualBindingOption(buttonLabel(family, SDL_GAMEPAD_BUTTON_WEST), SDL_GAMEPAD_BUTTON_WEST)
 )
+
+@Composable
+private fun hotkeyManualOptions(family: ControllerFamily): List<ManualBindingOption> =
+    listOf(
+        ManualBindingOption(
+            stringResource(R.string.settings_controls_hotkey_unbound),
+            CONTROLLER_HOTKEY_UNBOUND
+        )
+    ) + buttonManualOptions(family) + listOf(
+        ManualBindingOption(
+            axisLabel(family, SDL_GAMEPAD_AXIS_LEFT_TRIGGER),
+            CONTROLLER_HOTKEY_LEFT_TRIGGER
+        ),
+        ManualBindingOption(
+            axisLabel(family, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER),
+            CONTROLLER_HOTKEY_RIGHT_TRIGGER
+        )
+    )
+
+@Composable
+private fun hotkeyLabel(family: ControllerFamily, input: Int): String {
+    return when (input) {
+        CONTROLLER_HOTKEY_UNBOUND -> stringResource(R.string.settings_controls_hotkey_unbound)
+        CONTROLLER_HOTKEY_LEFT_TRIGGER -> axisLabel(family, SDL_GAMEPAD_AXIS_LEFT_TRIGGER)
+        CONTROLLER_HOTKEY_RIGHT_TRIGGER -> axisLabel(family, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)
+        else -> buttonLabel(family, input)
+    }
+}
 
 private fun axisManualOptions(family: ControllerFamily): List<ManualBindingOption> = listOf(
     ManualBindingOption(axisLabel(family, SDL_GAMEPAD_AXIS_LEFTX), SDL_GAMEPAD_AXIS_LEFTX),
