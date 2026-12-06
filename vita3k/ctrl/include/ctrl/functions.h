@@ -25,6 +25,13 @@
 #include <functional>
 #include <vector>
 
+// The controller-hotkey-* options hold an SDL_GamepadButton value, -1 when unbound, or one of these for an analog
+// trigger pressed past half of its travel
+enum ControllerHotkeyTrigger : int {
+    CONTROLLER_HOTKEY_LEFT_TRIGGER = 100,
+    CONTROLLER_HOTKEY_RIGHT_TRIGGER = 101,
+};
+
 // What a controller hotkey does, the frontend carries it out
 enum class ControllerHotkey {
     // Stop the app, like keyboard-gui-exit

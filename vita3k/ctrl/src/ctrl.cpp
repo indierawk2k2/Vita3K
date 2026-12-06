@@ -289,16 +289,38 @@ std::array<ControllerHotkeyBind, 3> get_controller_hotkey_binds(const Config &cf
     } };
 }
 
-// The bit of a hotkey input, an SDL_GamepadButton value. 0 when the input is unbound (-1) or unknown.
+// Past half of the travel, as for L2 and R2
+constexpr Sint16 HOTKEY_TRIGGER_THRESHOLD = 0x3FFF;
+
+// The bits of the triggers come after those of the buttons
+constexpr int HOTKEY_LEFT_TRIGGER_BIT = 62;
+static_assert(SDL_GAMEPAD_BUTTON_COUNT <= HOTKEY_LEFT_TRIGGER_BIT);
+
+// The bit of a hotkey input. 0 when the input is unbound (-1) or unknown.
 uint64_t hotkey_input_bit(int input) {
     if (input >= 0 && input < SDL_GAMEPAD_BUTTON_COUNT)
         return uint64_t(1) << input;
+    if (input == CONTROLLER_HOTKEY_LEFT_TRIGGER || input == CONTROLLER_HOTKEY_RIGHT_TRIGGER)
+        return uint64_t(1) << (HOTKEY_LEFT_TRIGGER_BIT + input - CONTROLLER_HOTKEY_LEFT_TRIGGER);
     return 0;
+}
+
+// The hotkey input of a trigger axis, -1 for the other axes
+int hotkey_trigger_input(int axis) {
+    switch (axis) {
+    case SDL_GAMEPAD_AXIS_LEFT_TRIGGER: return CONTROLLER_HOTKEY_LEFT_TRIGGER;
+    case SDL_GAMEPAD_AXIS_RIGHT_TRIGGER: return CONTROLLER_HOTKEY_RIGHT_TRIGGER;
+    default: return -1;
+    }
 }
 
 bool is_hotkey_input_held(SDL_Gamepad *controller, int input) {
     if (input >= 0 && input < SDL_GAMEPAD_BUTTON_COUNT)
         return SDL_GetGamepadButton(controller, static_cast<SDL_GamepadButton>(input));
+    if (input == CONTROLLER_HOTKEY_LEFT_TRIGGER)
+        return SDL_GetGamepadAxis(controller, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > HOTKEY_TRIGGER_THRESHOLD;
+    if (input == CONTROLLER_HOTKEY_RIGHT_TRIGGER)
+        return SDL_GetGamepadAxis(controller, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > HOTKEY_TRIGGER_THRESHOLD;
     return false;
 }
 
@@ -368,10 +390,12 @@ static void apply_controller(EmuEnvState &emuenv, uint32_t *buttons, float axes[
             }
         }
 
-        if (SDL_GetGamepadAxis(controller, static_cast<SDL_GamepadAxis>(axis_binds[4])) > 0x3FFF) {
+        if (!(suppressed_inputs & hotkey_input_bit(hotkey_trigger_input(axis_binds[4])))
+            && SDL_GetGamepadAxis(controller, static_cast<SDL_GamepadAxis>(axis_binds[4])) > 0x3FFF) {
             *buttons |= SCE_CTRL_L2;
         }
-        if (SDL_GetGamepadAxis(controller, static_cast<SDL_GamepadAxis>(axis_binds[5])) > 0x3FFF) {
+        if (!(suppressed_inputs & hotkey_input_bit(hotkey_trigger_input(axis_binds[5])))
+            && SDL_GetGamepadAxis(controller, static_cast<SDL_GamepadAxis>(axis_binds[5])) > 0x3FFF) {
             *buttons |= SCE_CTRL_R2;
         }
     } else {
