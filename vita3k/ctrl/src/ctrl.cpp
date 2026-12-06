@@ -274,11 +274,93 @@ static uint8_t float_to_byte(float f) {
     return static_cast<uint8_t>(mapped * 255);
 }
 
-static void apply_controller(EmuEnvState &emuenv, uint32_t *buttons, float axes[4], SDL_Gamepad *controller, bool ext) {
+namespace {
+
+struct ControllerHotkeyBind {
+    int input;
+    ControllerHotkey hotkey;
+};
+
+std::array<ControllerHotkeyBind, 1> get_controller_hotkey_binds(const Config &cfg) {
+    return { {
+        { cfg.controller_hotkey_exit, ControllerHotkey::Exit },
+    } };
+}
+
+// The bit of a hotkey input, an SDL_GamepadButton value. 0 when the input is unbound (-1) or unknown.
+uint64_t hotkey_input_bit(int input) {
+    if (input >= 0 && input < SDL_GAMEPAD_BUTTON_COUNT)
+        return uint64_t(1) << input;
+    return 0;
+}
+
+bool is_hotkey_input_held(SDL_Gamepad *controller, int input) {
+    if (input >= 0 && input < SDL_GAMEPAD_BUTTON_COUNT)
+        return SDL_GetGamepadButton(controller, static_cast<SDL_GamepadButton>(input));
+    return false;
+}
+
+// The inputs of a controller the app must not see: every action input while the modifier is held,
+// and the inputs that fired a hotkey until they are released
+uint64_t get_hotkey_suppressed_inputs(const Config &cfg, const Controller &controller) {
+    uint64_t inputs = controller.hotkey_latched_inputs;
+    if (!is_hotkey_input_held(controller.controller.get(), cfg.controller_hotkey_modifier))
+        return inputs;
+
+    for (const auto &bind : get_controller_hotkey_binds(cfg)) {
+        if (bind.input != cfg.controller_hotkey_modifier)
+            inputs |= hotkey_input_bit(bind.input);
+    }
+    return inputs;
+}
+
+} // namespace
+
+std::vector<ControllerHotkey> poll_controller_hotkeys(EmuEnvState &emuenv) {
+    std::vector<ControllerHotkey> pressed;
+    const auto &cfg = emuenv.cfg;
+    const auto binds = get_controller_hotkey_binds(cfg);
+
+    uint64_t bound_inputs = 0;
+    for (const auto &bind : binds)
+        bound_inputs |= hotkey_input_bit(bind.input);
+
+    const std::lock_guard lock(emuenv.ctrl.mutex);
+    for (auto &[_, controller] : emuenv.ctrl.controllers) {
+        SDL_Gamepad *gamepad = controller.controller.get();
+        const bool modifier_held = is_hotkey_input_held(gamepad, cfg.controller_hotkey_modifier);
+        controller.hotkey_latched_inputs &= bound_inputs;
+
+        for (const auto &bind : binds) {
+            const uint64_t bit = hotkey_input_bit(bind.input);
+            if (!bit || bind.input == cfg.controller_hotkey_modifier)
+                continue;
+
+            if (!is_hotkey_input_held(gamepad, bind.input)) {
+                controller.hotkey_latched_inputs &= ~bit;
+                continue;
+            }
+
+            // fire once per press, the input stays hidden from the app until it is released
+            if (modifier_held && !(controller.hotkey_latched_inputs & bit)) {
+                controller.hotkey_latched_inputs |= bit;
+                pressed.push_back(bind.hotkey);
+            }
+        }
+    }
+
+    return pressed;
+}
+
+static void apply_controller(EmuEnvState &emuenv, uint32_t *buttons, float axes[4], const Controller &controller_state, bool ext) {
     const auto &axis_binds = emuenv.cfg.controller_axis_binds;
+    SDL_Gamepad *controller = controller_state.controller.get();
+    const uint64_t suppressed_inputs = get_hotkey_suppressed_inputs(emuenv.cfg, controller_state);
 
     if (ext) {
         for (const auto &binding : get_controller_bindings_ext(emuenv)) {
+            if (suppressed_inputs & hotkey_input_bit(binding.controller))
+                continue;
             if (SDL_GetGamepadButton(controller, binding.controller)) {
                 *buttons |= binding.button;
             }
@@ -292,6 +374,8 @@ static void apply_controller(EmuEnvState &emuenv, uint32_t *buttons, float axes[
         }
     } else {
         for (const auto &binding : get_controller_bindings(emuenv)) {
+            if (suppressed_inputs & hotkey_input_bit(binding.controller))
+                continue;
             if (SDL_GetGamepadButton(controller, binding.controller)) {
                 *buttons |= binding.button;
             }
@@ -346,14 +430,14 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
         for (const auto &[_, controller] : state.controllers) {
             if (controller.port + 1 == port) {
                 // sceCtrl ports are 1-based and SDL_GameController index is 0-based. Need to convert.
-                apply_controller(emuenv, &buttons, axes.data(), controller.controller.get(), is_v2);
+                apply_controller(emuenv, &buttons, axes.data(), controller, is_v2);
             }
         }
     } else if (port == 1) {
         // If not in PSTV mode, every controller input is considered as a port 1 input
         apply_keyboard(&buttons, axes.data(), is_v2, emuenv);
         for (const auto &[_, controller] : state.controllers) {
-            apply_controller(emuenv, &buttons, axes.data(), controller.controller.get(), is_v2);
+            apply_controller(emuenv, &buttons, axes.data(), controller, is_v2);
         }
     }
 

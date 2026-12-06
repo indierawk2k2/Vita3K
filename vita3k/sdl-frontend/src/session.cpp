@@ -462,6 +462,14 @@ int run(EmuEnvState &emuenv, app::AppSessionController &session, AppLaunchReques
             update_mouse_input(emuenv, window);
             update_keyboard(emuenv, window);
 
+            for (const auto hotkey : poll_controller_hotkeys(emuenv)) {
+                switch (hotkey) {
+                case ControllerHotkey::Exit:
+                    running = false;
+                    break;
+                }
+            }
+
             if (!pending_launch_request) {
                 if (auto request = emuenv.take_app_launch_request()) {
                     pending_launch_request = std::move(request);

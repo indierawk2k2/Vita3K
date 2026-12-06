@@ -39,6 +39,8 @@ struct Controller {
     bool has_gyro;
     bool has_led;
     const char *name;
+    // Hotkey action inputs that fired, hidden from the app until they are released (one bit per input)
+    uint64_t hotkey_latched_inputs = 0;
 };
 
 struct ControllerBinding {

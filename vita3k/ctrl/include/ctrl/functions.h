@@ -23,6 +23,17 @@
 
 #include <array>
 #include <functional>
+#include <vector>
+
+// What a controller hotkey does, the frontend carries it out
+enum class ControllerHotkey {
+    // Stop the app, like keyboard-gui-exit
+    Exit,
+};
+
+// Reads the controllers and returns the hotkeys pressed since the last call: an action button pressed while the
+// controller-hotkey-modifier button is held. The action buttons used this way are not reported to the app.
+std::vector<ControllerHotkey> poll_controller_hotkeys(EmuEnvState &emuenv);
 
 std::array<ControllerBinding, 15> get_controller_bindings_ext(EmuEnvState &emuenv);
 SceCtrlExternalInputMode get_type_of_controller(CtrlState &state, int port);

@@ -189,6 +189,8 @@ using PhysicalKeyCode = input::PhysicalKeyCode;
     code(int, "screenshot-format", static_cast<int>(JPEG), screenshot_format)                           \
     code(bool, "disable-motion", false, disable_motion)                                                 \
     code(float, "controller-analog-multiplier", 1.0f, controller_analog_multiplier)                     \
+    code(int, "controller-hotkey-modifier", -1, controller_hotkey_modifier)                             \
+    code(int, "controller-hotkey-exit", -1, controller_hotkey_exit)                                     \
     CONFIG_KEYBOARD(code)                                                                               \
     code(std::string, "user-id", std::string{}, user_id)                                                \
     code(bool, "user-auto-connect", false, auto_user_login)                                             \
