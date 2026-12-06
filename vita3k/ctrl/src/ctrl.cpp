@@ -281,9 +281,10 @@ struct ControllerHotkeyBind {
     ControllerHotkey hotkey;
 };
 
-std::array<ControllerHotkeyBind, 1> get_controller_hotkey_binds(const Config &cfg) {
+std::array<ControllerHotkeyBind, 2> get_controller_hotkey_binds(const Config &cfg) {
     return { {
         { cfg.controller_hotkey_exit, ControllerHotkey::Exit },
+        { cfg.controller_hotkey_pause_menu, ControllerHotkey::PauseMenu },
     } };
 }
 

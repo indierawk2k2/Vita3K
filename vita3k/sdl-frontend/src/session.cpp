@@ -467,6 +467,10 @@ int run(EmuEnvState &emuenv, app::AppSessionController &session, AppLaunchReques
                 case ControllerHotkey::Exit:
                     running = false;
                     break;
+                case ControllerHotkey::PauseMenu:
+                    if (hooks.on_guide_button)
+                        hooks.on_guide_button();
+                    break;
                 }
             }
 

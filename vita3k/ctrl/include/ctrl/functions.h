@@ -29,6 +29,8 @@
 enum class ControllerHotkey {
     // Stop the app, like keyboard-gui-exit
     Exit,
+    // Open the pause menu, like the PS button of the controller
+    PauseMenu,
 };
 
 // Reads the controllers and returns the hotkeys pressed since the last call: an action button pressed while the

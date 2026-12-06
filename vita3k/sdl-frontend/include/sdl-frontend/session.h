@@ -39,7 +39,7 @@ struct Hooks {
     std::function<void(SDL_Window *window)> on_window;
     // The app was found and starts booting
     std::function<void(const std::string &app_path)> on_launch;
-    // The gamepad's guide button was pressed
+    // The gamepad's guide button or the pause menu controller hotkey was pressed
     std::function<void()> on_guide_button;
     // The text or state of the active IME changed
     std::function<void()> on_ime_changed;
